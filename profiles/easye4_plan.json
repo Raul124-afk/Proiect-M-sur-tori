@@ -1,0 +1,159 @@
+{
+  "name": "Sala de sport",
+  "kind": "real",
+  "host": "192.168.1.50",
+  "port": 502,
+  "unit_id": 1,
+  "interval": 5,
+  "timeout": 2,
+  "confirmed": false,
+  "valid_address": 1100,
+  "heartbeat_address": 1101,
+  "guard_fc": 3,
+  "mapping": {
+    "power": {
+      "address": 1000,
+      "type": "int32",
+      "fc": 3,
+      "scale": 0.001,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "energy": {
+      "address": 1002,
+      "type": "uint64",
+      "fc": 3,
+      "scale": 0.001,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "exported": {
+      "address": 1006,
+      "type": "uint64",
+      "fc": 3,
+      "scale": 0.001,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "pf": {
+      "address": 1010,
+      "type": "int16",
+      "fc": 3,
+      "scale": 0.001,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "frequency": {
+      "address": 1011,
+      "type": "uint16",
+      "fc": 3,
+      "scale": 0.01,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "current_r": {
+      "address": 1012,
+      "type": "uint32",
+      "fc": 3,
+      "scale": 0.001,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "current_s": {
+      "address": 1014,
+      "type": "uint32",
+      "fc": 3,
+      "scale": 0.001,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "current_t": {
+      "address": 1016,
+      "type": "uint32",
+      "fc": 3,
+      "scale": 0.001,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "voltage_r": {
+      "address": 1018,
+      "type": "uint16",
+      "fc": 3,
+      "scale": 0.1,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "voltage_s": {
+      "address": 1019,
+      "type": "uint16",
+      "fc": 3,
+      "scale": 0.1,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "voltage_t": {
+      "address": 1020,
+      "type": "uint16",
+      "fc": 3,
+      "scale": 0.1,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "line_r": {
+      "address": 1021,
+      "type": "uint16",
+      "fc": 3,
+      "scale": 0.1,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "line_s": {
+      "address": 1022,
+      "type": "uint16",
+      "fc": 3,
+      "scale": 0.1,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "line_t": {
+      "address": 1023,
+      "type": "uint16",
+      "fc": 3,
+      "scale": 0.1,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "apparent": {
+      "address": 1024,
+      "type": "uint32",
+      "fc": 3,
+      "scale": 1,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    },
+    "reactive": {
+      "address": 1026,
+      "type": "int32",
+      "fc": 3,
+      "scale": 1,
+      "offset": 0,
+      "byteorder": "big",
+      "wordorder": "big"
+    }
+  }
+}

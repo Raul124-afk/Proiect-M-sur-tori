@@ -1,0 +1,112 @@
+{% extends 'base.html' %}{% block title %}Conexiuni contoare{% endblock %}{% block content %}
+<section class="page-heading"><div><p class="eyebrow">MONITORIZARE / MODBUS</p><h1>Conexiuni contoare</h1><p>Citire periodică prin Ethernet sau USB–RS485</p></div><div class="actions"><a class="button" href="{{url_for('devices')}}">Actualizează starea</a><a class="button primary" href="{{url_for('devices')}}#device-form">＋ Conexiune</a><a class="button" href="#simulator-form">＋ Simulator</a></div></section>
+{% if not worker_running %}<div class="notice error">Colectorul nu rulează. Pornește proiectul cu <code>python app.py</code>; comanda flask run nu pornește colectorul.</div>{% endif %}
+<section class="panel">
+  <div class="section-heading"><h2>Conexiuni salvate</h2><span>La modificarea setărilor, colectarea se oprește automat.</span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Contor</th><th>Stare</th><th>Ultima salvare</th><th>Detalii</th><th>Acțiuni</th></tr></thead>
+      <tbody>
+        {% for r in devices %}
+        {% set settings = r.settings|fromjson %}
+        <tr>
+          <td>
+            <a class="quiet-link" href="{{url_for('dashboard',meter=r.meter,source=settings.kind)}}">{{r.meter}}</a><br>
+            {% if settings.transport == 'rtu' %}
+            {{settings.serial_port}} · ID {{settings.unit_id}}<br><span class="source">Modbus RTU</span>
+            {% else %}
+            {{settings.host}}:{{settings.port}}<br><span class="source">{{'Simulator TCP' if settings.kind == 'simulator' else 'Modbus TCP'}}</span>
+            {% endif %}
+          </td>
+          <td class="{{'good' if r.state=='online' else 'danger' if r.state in ['error','stale'] else ''}}">{{r.state}}<br>{{'Colectare activată' if r.enabled else 'Colectare oprită'}}</td>
+          <td>{{r.last_success or '—'}}</td>
+          <td class="detail-cell">{{r.detail}}</td>
+          <td><div class="device-actions">
+            <a class="button" href="{{url_for('devices',edit=r.id)}}#device-form">Editează</a>
+            <form method="post" action="{{url_for('test_device',device_id=r.id)}}"><input type="hidden" name="csrf" value="{{csrf}}"><button>Testează citirea</button></form>
+            <form method="post" action="{{url_for('toggle_device',device_id=r.id)}}"><input type="hidden" name="csrf" value="{{csrf}}"><button class="primary">{{'Oprește' if r.enabled else 'Pornește'}} colectarea</button></form>
+          </div></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5">Niciun dispozitiv configurat.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% set is_rtu = d.transport == 'rtu' %}
+{% set hide_tcp = 'hidden' if is_rtu else '' %}
+{% set hide_rtu = 'hidden' if not is_rtu else '' %}
+{% set disable_tcp = 'disabled' if is_rtu else '' %}
+{% set disable_rtu = 'disabled' if not is_rtu else '' %}
+<form id="device-form" class="panel entry device-form" method="post" action="{{url_for('save_device')}}">
+  <input type="hidden" name="csrf" value="{{csrf}}">
+  {% if editing %}<input type="hidden" name="id" value="{{editing.id}}">{% endif %}
+  <div class="section-heading">
+    <h2>{{'Editează' if editing else 'Adaugă'}} conexiunea</h2>
+    <button id="apply-profile" type="button" data-transport="tcp" {{hide_tcp}}>Aplică planul propus easyE4</button>
+  </div>
+  <div class="form-grid readings">
+    <label>Denumire contor<input name="name" value="{{d.name}}" maxlength="80" required {{'readonly' if editing}}></label>
+    <label>Tip sursă
+      <select name="kind">
+        <option value="real" {{'selected' if d.kind == 'real'}}>Contor real</option>
+        <option value="simulator" {{'selected' if d.kind == 'simulator'}}>Simulator local</option>
+      </select>
+    </label>
+    <label>Conexiune
+      <select name="transport">
+        <option value="tcp" {{'selected' if not is_rtu}}>Modbus TCP (Ethernet / rețea)</option>
+        <option value="rtu" {{'selected' if is_rtu}} {{'disabled' if d.kind == 'simulator'}}>Modbus RTU (USB–RS485)</option>
+      </select>
+    </label>
+    <label data-transport="tcp" {{hide_tcp}}>IP easyE4 sau simulator
+      <input name="host" value="{{d.host}}" placeholder="Adresa IP configurată" required {{disable_tcp}}>
+    </label>
+    <label data-transport="tcp" {{hide_tcp}}>Port TCP
+      <input name="port" type="number" min="1" max="65535" value="{{d.get('port', 502)}}" required {{disable_tcp}}>
+    </label>
+    <label data-transport="rtu" {{hide_rtu}}>Port serial
+      <input name="serial_port" value="{{d.serial_port}}" placeholder="/dev/cu.usbserial-XXX sau COM3" required {{disable_rtu}}>
+    </label>
+    <label data-transport="rtu" {{hide_rtu}}>Viteză serială (baud)
+      <input name="baudrate" type="number" min="300" max="1000000" value="{{d.baudrate}}" required {{disable_rtu}}>
+    </label>
+    <label data-transport="rtu" {{hide_rtu}}>Paritate
+      <select name="parity" {{disable_rtu}}>
+        {% for value, title in [('N', 'N – fără paritate'), ('E', 'E – pară'), ('O', 'O – impară')] %}
+        <option value="{{value}}" {{'selected' if d.parity == value}}>{{title}}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label data-transport="rtu" {{hide_rtu}}>Biți de stop
+      <select name="stopbits" {{disable_rtu}}>
+        {% for value in [1, 2] %}<option value="{{value}}" {{'selected' if d.stopbits == value}}>{{value}}</option>{% endfor %}
+      </select>
+    </label>
+    {% for key,title,minimum,maximum,step in [('unit_id','Adresă Modbus (Unit ID)',1,247,1),('interval','Interval citire (secunde)',2,3600,1),('timeout','Timeout (secunde)',0.2,10,0.1)] %}
+    <label>{{title}}<input name="{{key}}" type="number" min="{{minimum}}" max="{{maximum}}" step="{{step}}" value="{{d[key]}}" required></label>
+    {% endfor %}
+    <label data-transport="tcp" {{hide_tcp}}>FC registre stare
+      <select name="guard_fc" {{disable_tcp}}>
+        <option value="3" {{'selected' if d.get('guard_fc',3) == 3}}>FC3 Holding registers</option>
+        <option value="4" {{'selected' if d.guard_fc == 4}}>FC4 Input registers</option>
+      </select>
+    </label>
+    <label data-transport="tcp" {{hide_tcp}}>Adresă DATA_VALID (uint16)
+      <input name="valid_address" type="number" min="0" max="65535" value="{{d.get('valid_address',1100)}}" required {{disable_tcp}}>
+    </label>
+    <label data-transport="tcp" {{hide_tcp}}>Adresă SAMPLE_SEQ (uint16)
+      <input name="heartbeat_address" type="number" min="0" max="65535" value="{{d.get('heartbeat_address',1101)}}" required {{disable_tcp}}>
+    </label>
+  </div>
+  <p class="notice" data-transport="tcp" {{hide_tcp}}>Introdu adresele PDU publicate de easyE4 (numerotate de la zero). PLC-ul setează DATA_VALID la 1 și incrementează SAMPLE_SEQ după fiecare citire completă de la contor. Planul propus și configurarea PLC sunt descrise în GHID_CONECTARE.md.</p>
+  <p class="notice" data-transport="rtu" {{hide_rtu}}>Identifică adaptorul cu <code>python -m serial.tools.list_ports -v</code>. Folosește setările seriale ale contorului și harta nativă a modelului, cu adrese PDU numerotate de la zero. Interfața folosește 8 biți de date.</p>
+<div class="table-wrap mapping"><table><thead><tr><th>Citește</th><th>Parametru / unitate</th><th>Adresă PDU</th><th>FC</th><th>Tip</th><th>Factor</th><th>Offset</th><th>Ordine octeți</th><th>Ordine cuvinte</th></tr></thead><tbody>{% for key,label,unit,low,high in fields %}{% set spec=d.mapping.get(key,{}) %}<tr data-key="{{key}}"><td><input type="checkbox" name="{{key}}_enabled" {{'checked' if spec}} aria-label="Activează {{label}}"></td><td>{{label}} <small>{{unit}}</small></td><td><input name="{{key}}_address" type="number" min="0" max="65535" value="{{spec.get('address','')}}"></td><td><select name="{{key}}_fc"><option value="3" {{'selected' if spec.get('fc',3)==3}}>3</option><option value="4" {{'selected' if spec.get('fc')==4}}>4</option></select></td><td><select name="{{key}}_type">{% for typ in types %}<option {{'selected' if spec.get('type','uint16')==typ}}>{{typ}}</option>{% endfor %}</select></td><td><input name="{{key}}_scale" type="number" step="any" value="{{spec.get('scale',1)}}"></td><td><input name="{{key}}_offset" type="number" step="any" value="{{spec.get('offset',0)}}"></td>{% for order in ['byteorder','wordorder'] %}<td><select name="{{key}}_{{order}}"><option {{'selected' if spec.get(order,'big')=='big'}}>big</option><option {{'selected' if spec.get(order)=='little'}}>little</option></select></td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+  <label class="confirmation"><input type="checkbox" name="confirmed" value="yes" {{'checked' if d.confirmed}}>Confirm că setările, harta de registre și scalarea corespund echipamentului sau simulatorului.</label>
+  <div class="form-bottom"><p>Poți salva și testa configurația înainte de confirmare. Confirmarea este necesară pentru colectarea periodică.</p><button class="primary">Salvează configurația</button></div>
+</form>
+<section id="simulator-form" class="panel device-form"><div class="section-heading"><h2>Adaugă conexiune simulată</h2><span class="source">SIMULATOR LOCAL</span></div><p>Poți adăuga mai multe conexiuni. Lasă numele gol pentru numerotare automată. Conexiunile de pe același port citesc aceleași valori simulate, dar păstrează istoricul separat.</p><p>Pornește <code>python simulator.py</code> pentru portul 1502. Pentru un simulator separat folosește, de exemplu, <code>python simulator.py --port 1503</code> într-un alt terminal și introdu portul 1503 mai jos.</p><form method="post" action="{{url_for('add_simulator')}}"><input type="hidden" name="csrf" value="{{csrf}}"><div class="form-grid"><label>Denumire simulator (opțional)<input name="name" maxlength="80" placeholder="Ex.: Simulator atelier"></label><label>Port simulator<input name="port" type="number" min="1" max="65535" value="1502" required></label></div><button class="primary">Creează conexiune simulator</button></form><p>După creare, apasă „Pornește colectarea” pe rândul conexiunii. În dashboard selectează numele ales și sursa „Simulator Modbus”.</p></section>
+<section class="panel device-form"><h2>Jurnal conexiuni</h2><div class="table-wrap"><table><thead><tr><th>Data</th><th>Contor</th><th>Stare</th><th>Mesaj</th></tr></thead><tbody>{% for e in events %}<tr><td>{{e.timestamp.replace('T',' ')}}</td><td>{{e.meter}}</td><td>{{e.state}}</td><td>{{e.detail}}</td></tr>{% else %}<tr><td colspan="4">Niciun eveniment. Sunt afișate ultimele 30 de schimbări de stare.</td></tr>{% endfor %}</tbody></table></div></section>
+<script id="device-proposal" type="application/json">{{proposal|tojson}}</script><script src="{{url_for('static',filename='js/devices.js')}}" defer></script>
+{% endblock %}
