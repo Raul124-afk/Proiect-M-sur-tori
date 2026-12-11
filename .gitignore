@@ -1,0 +1,20 @@
+# Python environment and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+# Local readings and device settings
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+# Local secrets
+.env
+.env.*
+!.env.example
+# OS and temporary files
+.DS_Store
+*.log
