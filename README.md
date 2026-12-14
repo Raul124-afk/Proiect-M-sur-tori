@@ -4,7 +4,7 @@ Proiect complet pentru VS Code: interfață Flask, SQLite, configurare conexiuni
 
 ## Pornire pe Mac
 
-Deschide folderul ProiectSDI în VS Code. În Terminal → New Terminal:
+Deschide în VS Code folderul descărcat care conține `app.py`. În Terminal → New Terminal:
 
 ```bash
 python3 -m venv .venv
@@ -17,6 +17,16 @@ Folosește Python 3.10 sau mai nou. Deschide http://127.0.0.1:5000.
 Dacă portul este ocupat: `PORT=5001 python app.py`, apoi http://127.0.0.1:5001.
 Nu folosi `flask run`: colectorul pornește împreună cu `python app.py`.
 Pe Windows creezi mediul cu `py -m venv .venv`, apoi `.venv\Scripts\activate` și aceleași comenzi pip/python.
+
+## Prima pornire pe alt calculator
+
+Aplicația copiază automat `profiles/initial.db` în `database.db` dacă baza locală lipsește. Copia include istoricul din noiembrie și decembrie 2026, alarmele și trei conexiuni cu colectarea oprită. Pentru grafice istorice, alege perioada măsurătorilor. Valorile Eaton din această copie au fost citite pe banc și sunt zero. Datele noi rămân pe calculatorul tău.
+
+1. Conectează adaptorul USB–RS485 și rulează `python -m serial.tools.list_ports -v` în mediul virtual.
+2. În **Conexiuni → Eaton PXR25 → Editează**, selectează portul local introducând numele afișat (de exemplu `COM3` pe Windows). Profilul salvat folosește adresa 1, 19200 baud, 8 biți de date, paritate Even, 1 bit de stop și 15 parametri. Verifică setările pentru echipamentul conectat, confirmă harta și salvează.
+3. Apasă **Testează citirea**, compară cu ecranul echipamentului, apoi apasă **Pornește colectarea**. Selectează **Eaton PXR25 → Contor real** în Dashboard.
+
+Pentru simulare, conexiunile **Simulator local** (1504) și **sim** (1505) sunt deja salvate. Pornește simulatoarele și activează colectarea pe rândurile lor.
 
 ## Fără echipamente, acum
 
@@ -41,7 +51,7 @@ Nu sunt incluse un proiect easySoft executabil, adrese native NZM neconfirmate s
 
 - app.py: interfață, date, configurare și pornirea colectorului.
 - config.py: locații și praguri.
-- database.db: bază inițială goală; creată automat dacă lipsește.
+- database.db: copia locală de lucru, exclusă din Git.
 - modbus/reader.py: validare și citire TCP sau RTU prin FC3/FC4 cu decodare.
 - modbus/collector.py: eșantionare, reconectare, diagnostic și prospețime.
 - modbus/alarms.py: alarme pe parametrii disponibili.
@@ -57,6 +67,6 @@ Datele manuale/demo/simulator/real nu sunt amestecate în rapoarte. Butonul „T
 
 ## Păstrarea datelor la actualizare
 
-Dacă ai o versiune veche cu măsurători, păstrează o copie de siguranță a database.db înainte de înlocuirea fișierelor și pune baza veche în folderul noii versiuni, cu serverul oprit. Aplicația migrează schema veche și păstrează măsurătorile/alarmele. Nu suprascrie baza ta cu cea goală din arhivă.
+Dacă ai o versiune veche cu măsurători, păstrează o copie de siguranță a database.db înainte de înlocuirea fișierelor și pune baza veche în folderul noii versiuni, cu serverul oprit. Aplicația migrează schema veche și păstrează măsurătorile/alarmele. O bază existentă nu este înlocuită la pornire.
 
 Pentru teste automate: `python -m unittest discover -s tests -v`.

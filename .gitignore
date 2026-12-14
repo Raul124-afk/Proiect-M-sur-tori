@@ -18,3 +18,6 @@ htmlcov/
 # OS and temporary files
 .DS_Store
 *.log
+
+# Snapshot livrat cu aplicația, separat de baza activă
+!profiles/initial.db

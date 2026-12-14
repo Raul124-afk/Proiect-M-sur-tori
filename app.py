@@ -6,6 +6,7 @@ import io
 import math
 import secrets
 import sqlite3
+import shutil
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from flask import Flask, render_template, request, redirect, url_for, flash, session, abort, Response
@@ -257,6 +258,25 @@ def persist_sample(meter, values, kind):
         save_reading(conn,meter,now().isoformat(timespec='seconds'),values,kind)
 
 
+def install_initial_database(destination):
+    """Instalează baza livrată doar la prima pornire. Păstrează bazele existente."""
+    initial = config.BASE_DIR / 'profiles' / 'initial.db'
+    if destination.exists() or not initial.is_file():
+        return
+    with initial.open('rb') as source:
+        try:
+            target = destination.open('xb')
+        except FileExistsError:
+            return
+        try:
+            with target:
+                shutil.copyfileobj(source, target)
+        except BaseException:
+            destination.unlink(missing_ok=True)
+            raise
+
+
+install_initial_database(app.config['DATABASE'])
 init_db()
 collector = Collector(db,persist_sample,now)
 
